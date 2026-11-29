@@ -426,12 +426,20 @@ public class TranslationRequestService : ITranslationRequestService
     }
 
     /// <inheritdoc />
-    public async Task<List<int>> GetTranslationRequestIds(string? searchQuery)
+    public async Task<List<int>> GetTranslationRequestIds(
+        string? searchQuery,
+        IReadOnlyCollection<TranslationStatus>? statuses = null)
     {
         var query = _dbContext.TranslationRequests.AsQueryable();
         if (!string.IsNullOrEmpty(searchQuery))
         {
             query = query.Where(translationRequest => translationRequest.Title.ToLower().Contains(searchQuery.ToLower()));
+        }
+
+        if (statuses is { Count: > 0 })
+        {
+            var selectedStatuses = statuses.ToList();
+            query = query.Where(translationRequest => selectedStatuses.Contains(translationRequest.Status));
         }
 
         return await query.Select(translationRequest => translationRequest.Id).ToListAsync();
@@ -739,7 +747,8 @@ public class TranslationRequestService : ITranslationRequestService
         string? orderBy,
         bool ascending,
         int pageNumber,
-        int pageSize)
+        int pageSize,
+        IReadOnlyCollection<TranslationStatus>? statuses = null)
     {
         var query = _dbContext.TranslationRequests
             .AsSplitQuery()
@@ -748,6 +757,12 @@ public class TranslationRequestService : ITranslationRequestService
         if (!string.IsNullOrEmpty(searchQuery))
         {
             query = query.Where(translationRequest => translationRequest.Title.ToLower().Contains(searchQuery.ToLower()));
+        }
+
+        if (statuses is { Count: > 0 })
+        {
+            var selectedStatuses = statuses.ToList();
+            query = query.Where(translationRequest => selectedStatuses.Contains(translationRequest.Status));
         }
     
         query = orderBy switch

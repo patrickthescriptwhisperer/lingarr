@@ -13,6 +13,12 @@ import {
 } from '@/ts'
 import services from '@/services'
 
+function sameStatuses(left?: TranslationStatus[], right?: TranslationStatus[]) {
+    const current = left ?? []
+    const next = right ?? []
+    return current.length === next.length && current.every((status, index) => status === next[index])
+}
+
 export const useTranslationRequestStore = defineStore('translateRequest', {
     state: (): IUseTranslationRequestStore => ({
         activeTranslations: [],
@@ -47,11 +53,12 @@ export const useTranslationRequestStore = defineStore('translateRequest', {
     },
     actions: {
         async setFilter(filterVal: IFilter) {
-            if (filterVal.searchQuery !== this.filter.searchQuery) {
+            const statusesChanged = !sameStatuses(this.filter.statuses, filterVal.statuses)
+            if (filterVal.searchQuery !== this.filter.searchQuery || statusesChanged) {
                 this.clearSelection()
             }
             this.filter =
-                filterVal.searchQuery !== this.filter.searchQuery
+                filterVal.searchQuery !== this.filter.searchQuery || statusesChanged
                     ? { ...filterVal, pageNumber: 1 }
                     : filterVal
             await this.fetch()
@@ -63,7 +70,8 @@ export const useTranslationRequestStore = defineStore('translateRequest', {
                 this.filter.pageNumber,
                 this.filter.searchQuery,
                 this.filter.sortBy,
-                this.filter.isAscending
+                this.filter.isAscending,
+                this.filter.statuses
             )
         },
         setActiveTranslations(activeTranslations: IActiveTranslation[]) {
@@ -148,7 +156,10 @@ export const useTranslationRequestStore = defineStore('translateRequest', {
             }
         },
         async selectAllMatching() {
-            this.selectedIds = await services.translationRequest.requestIds(this.filter.searchQuery)
+            this.selectedIds = await services.translationRequest.requestIds(
+                this.filter.searchQuery,
+                this.filter.statuses
+            )
         },
         toggleSelect(request: ITranslationRequest) {
             this.selectedIds = this.selectedIds.includes(request.id)

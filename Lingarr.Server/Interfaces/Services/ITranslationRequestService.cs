@@ -59,6 +59,7 @@ public interface ITranslationRequestService
     /// <param name="ascending">Sort direction</param>
     /// <param name="pageNumber">Page number for pagination (1-based)</param>
     /// <param name="pageSize">Number of items per page</param>
+    /// <param name="statuses">Optional statuses to include. Omit to return every status.</param>
     /// <returns>
     /// A PagedResult containing the requested translation requests and pagination information
     /// </returns>
@@ -67,14 +68,18 @@ public interface ITranslationRequestService
         string? orderBy,
         bool ascending,
         int pageNumber,
-        int pageSize);
+        int pageSize,
+        IReadOnlyCollection<TranslationStatus>? statuses = null);
 
     /// <summary>
     /// Retrieves the ids of every translation request whose title matches the same search as <see cref="GetTranslationRequests"/>.
     /// </summary>
     /// <param name="searchQuery">Optional title search</param>
+    /// <param name="statuses">Optional statuses to include. Omit to return every status.</param>
     /// <returns>The matching translation request ids</returns>
-    Task<List<int>> GetTranslationRequestIds(string? searchQuery);
+    Task<List<int>> GetTranslationRequestIds(
+        string? searchQuery,
+        IReadOnlyCollection<TranslationStatus>? statuses = null);
 
     /// <summary>
     /// Removes an existing translation request and its associated background job.
